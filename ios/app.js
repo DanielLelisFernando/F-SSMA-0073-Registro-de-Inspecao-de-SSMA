@@ -23,7 +23,49 @@ async function editInspection(id){let x=(await all()).find(x=>x.id===id);if(!x)r
 async function deleteInspection(id){if(confirm('Excluir esta inspeção?')){await del(id);selected.delete(id);renderHistory()}}async function pdfOne(id){let x=(await all()).find(x=>x.id===id);printInspection([x])}async function exportPDF(){printInspection([currentRecord()])}
 function currentRecord(){let names=$('participants').value.split('\n').map(x=>x.trim()).filter(Boolean);names.forEach((n,i)=>{let c=$('participantSig'+i);participantSig[n]=c?c.toDataURL('image/png'):participantSig[n]||''});return{id:editing||crypto.randomUUID(),number:$('number').value,date:$('date').value,responsible:$('responsible').value,location:$('location').value,participants:names,participantSignatures:{...participantSig},registration:$('registration').value,inspectorSignature:sig('inspectorSignature'),deviations:deviations}}
 async function exportSelectedPDF(){let items=(await all()).filter(x=>selected.has(x.id));if(items.length)printInspection(items);else alert('Selecione inspeções.')}
-function printInspection(items){let w=window.open('','_blank');if(!w){alert('Permita a abertura de janela para gerar relatório.');return}w.document.write('<html><head><title>'+items.map(x=>'Inspecao_'+safeName(x.number)+'_'+safeName(x.date)+'_'+safeName(x.location)).join('_')+'</title><style>body{font:14px Arial;margin:26px;color:#192c3b}h1{color:#174e80;border-bottom:3px solid #174e80;padding-bottom:8px}h2{color:#174e80}img{max-width:90%;max-height:320px;object-fit:contain}.sig{max-width:320px;max-height:140px;border:1px solid #ddd}.deviation{border:1px solid #bbb;padding:12px;margin:16px 0;break-inside:avoid}.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px;text-align:left}@media print{button{display:none}}</style></head><body>'+items.map(x=>'<h1>Registro de Inspeção SSMA</h1><div class="meta"><p><b>Número:</b> '+esc(x.number)+'<br><b>Data:</b> '+esc(x.date)+'</p><p><b>Responsável:</b> '+esc(x.responsible)+'<br><b>Local:</b> '+esc(x.location)+'<br><b>Matrícula:</b> '+esc(x.registration||'')+'</p></div><h2>Participantes</h2>'+ (x.participants||[]).map(n=>'<div><b>'+esc(n)+'</b><br>'+(x.participantSignatures?.[n]?'<img class="sig" src="'+x.participantSignatures[n]+'">':'<i>Sem assinatura</i>')+'</div>').join('')+'<h2>Desvios e ações</h2>'+ (x.deviations||[]).map((d,i)=>'<div class="deviation"><h3>Desvio '+(i+1)+' — '+esc(d.severity)+'</h3><p>'+esc(d.description)+'</p><p><b>Ação corretiva:</b> '+esc(d.action)+'<br><b>Prazo:</b> '+esc(d.deadline)+'<br><b>Responsável:</b> '+esc(d.owner)+'</p>'+(d.photo?'<img src="'+d.photo+'">':'')).join('')+'<h2>Assinatura do inspetor</h2>'+(x.inspectorSignature?'<img class="sig" src="'+x.inspectorSignature+'">':'')+'<hr>').join('')+'<script>setTimeout(()=>window.print(),700)</script></body></html>');w.document.close()}
+function printInspection(items){
+ let w=window.open('','_blank');
+ if(!w){alert('Permita a abertura de janela para gerar relatório.');return}
+ const css=`
+ @page{size:A4 portrait;margin:14mm}
+ *{box-sizing:border-box}
+ html,body{width:100%;margin:0;padding:0}
+ body{font:12px Arial,sans-serif;color:#192c3b;line-height:1.4;overflow-wrap:anywhere;word-break:normal}
+ h1{font-size:20px;color:#174e80;border-bottom:3px solid #174e80;padding:0 0 8px;margin:0 0 14px}
+ h2{font-size:16px;color:#174e80;margin:18px 0 8px;break-after:avoid}
+ h3{font-size:13px;margin:0 0 8px;color:#174e80;overflow-wrap:anywhere}
+ p{margin:6px 0;overflow-wrap:anywhere}
+ .report{width:100%;max-width:100%;break-after:page}
+ .report:last-child{break-after:auto}
+ .meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 18px;width:100%;margin:0 0 14px}
+ .meta p{min-width:0;margin:0}
+ .participants{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+ .participant{min-width:0;border:1px solid #d7e0e8;border-radius:5px;padding:8px;break-inside:avoid;page-break-inside:avoid}
+ .deviations{display:block;width:100%}
+ .deviation{display:block;width:100%;min-width:0;max-width:100%;border:1px solid #aebbc6;border-radius:5px;padding:12px;margin:0 0 12px;break-inside:avoid;page-break-inside:avoid;overflow-wrap:anywhere}
+ .field{margin:7px 0;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+ .field b{display:inline}
+ .evidence{display:block;max-width:100%;margin:8px 0;text-align:left;break-inside:avoid;page-break-inside:avoid}
+ img{display:block;max-width:100%;height:auto;object-fit:contain}
+ .sig{width:auto;max-width:100%;max-height:115px;border:1px solid #d7e0e8;padding:3px}
+ .inspector-signature{margin-top:16px;break-inside:avoid;page-break-inside:avoid}
+ hr{border:0;border-top:1px solid #aebbc6;margin:18px 0}
+ @media screen{body{padding:18px;background:#f3f6f9}.report{background:#fff;padding:18px;margin:0 auto 18px;max-width:190mm;box-shadow:0 1px 5px #0002}}
+ @media print{body{padding:0}.report{padding:0}.deviation,.participant,.inspector-signature{print-color-adjust:exact;-webkit-print-color-adjust:exact}button{display:none}}
+ @media(max-width:600px){.meta,.participants{grid-template-columns:minmax(0,1fr)}}
+ `;
+ const html=items.map(x=>{
+   const participants=(x.participants||[]).map(n=>'<div class="participant"><b>'+esc(n)+'</b><br>'+(x.participantSignatures?.[n]?'<img class="sig" src="'+x.participantSignatures[n]+'" alt="Assinatura de '+esc(n)+'">':'<i>Sem assinatura</i>')+'</div>').join('');
+   const deviationBlocks=(x.deviations||[]).map((d,i)=>'<section class="deviation"><h3>Desvio '+(i+1)+' — '+esc(d.severity)+'</h3><div class="field">'+esc(d.description)+'</div><div class="field"><b>Ação corretiva:</b> '+esc(d.action)+'</div><div class="field"><b>Prazo:</b> '+esc(d.deadline)+'</div><div class="field"><b>Responsável:</b> '+esc(d.owner)+'</div>'+(d.photo?'<div class="evidence"><img src="'+d.photo+'" alt="Evidência fotográfica do desvio '+(i+1)+'"></div>':'')+'</section>').join('');
+   return '<article class="report"><h1>Registro de Inspeção SSMA</h1><div class="meta"><p><b>Número:</b> '+esc(x.number)+'<br><b>Data:</b> '+esc(x.date)+'</p><p><b>Responsável:</b> '+esc(x.responsible)+'<br><b>Local:</b> '+esc(x.location)+'<br><b>Matrícula:</b> '+esc(x.registration||'')+'</p></div><h2>Participantes</h2><div class="participants">'+participants+'</div><h2>Desvios e ações</h2><div class="deviations">'+(deviationBlocks||'<p>Não foram registrados desvios.</p>')+'</div><section class="inspector-signature"><h2>Assinatura do inspetor</h2>'+(x.inspectorSignature?'<img class="sig" src="'+x.inspectorSignature+'" alt="Assinatura do inspetor">':'<i>Sem assinatura</i>')+'</section></article>';
+ }).join('');
+ w.document.open();
+ w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+items.map(x=>'Inspecao_'+safeName(x.number)+'_'+safeName(x.date)+'_'+safeName(x.location)).join('_')+'</title><style>'+css+'</style></head><body>'+html+'</body></html>');
+ w.document.close();
+ const triggerPrint=()=>{try{w.focus();w.print()}catch(e){console.error('Falha ao abrir impressão do relatório:',e)}};
+ const images=[...w.document.images];
+ Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve}))).then(()=>setTimeout(triggerPrint,250));
+}
 function b64Bytes(s){let b=atob(s.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
 async function exportZIP(){let items=(await all()).filter(x=>selected.size?selected.has(x.id):true);if(!items.length){alert('Não há inspeções para exportar.');return}let files=[];for(const x of items){for(let i=0;i<(x.deviations||[]).length;i++){let d=x.deviations[i];if(d.photo){let bytes=b64Bytes(d.photo),ext=d.photo.startsWith('data:image/png')?'png':'jpg';files.push({name:x.number+'/evidencias/desvio-'+(i+1)+'.'+ext,bytes})}}if(x.inspectorSignature){files.push({name:x.number+'/assinatura-inspetor.png',bytes:b64Bytes(x.inspectorSignature)})}for(const [n,s] of Object.entries(x.participantSignatures||{})){if(s)files.push({name:x.number+'/assinaturas/'+safeName(n)+'.png',bytes:b64Bytes(s)})}}if(!files.length){alert('As inspeções selecionadas não possuem fotos ou assinaturas para incluir no ZIP.');return}downloadBlob(new Blob([zipStore(files)],{type:'application/zip'}),'SSMA-evidencias-'+dateISO()+'.zip')}
 function safeName(s){return String(s).replace(/[^a-z0-9_-]/gi,'_').slice(0,80)}
