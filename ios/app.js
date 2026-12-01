@@ -42,7 +42,7 @@ function printInspection(items){
  *{box-sizing:border-box}
  html,body{width:100%;margin:0;padding:0}
  body{font:12px Arial,sans-serif;color:#192c3b;line-height:1.4;overflow-wrap:anywhere}
- h1{font-size:20px;color:#174e80;border-bottom:3px solid #174e80;padding-bottom:8px;margin:0 0 14px}
+ h1{font-size:20px;color:#174e80;border-bottom:3px solid #174e80;padding-bottom:8px;margin:0 0 5px}.tracking{font-size:10px;color:#526678;margin-bottom:12px}
  h2{font-size:16px;color:#174e80;margin:18px 0 8px;break-after:avoid}
  h3{font-size:13px;margin:0 0 8px;color:#174e80}
  .report{width:100%;max-width:100%;padding:0}
@@ -63,7 +63,7 @@ function printInspection(items){
  const html=items.map(x=>{
   const participants=(x.participants||[]).map(n=>'<div class="participant"><b>'+esc(n)+'</b><br>'+(x.participantSignatures?.[n]?'<img class="sig" src="'+x.participantSignatures[n]+'" alt="Assinatura de '+esc(n)+'">':'<i>Sem assinatura</i>')+'</div>').join('');
   const deviations=(x.deviations||[]).map((d,i)=>'<div class="deviation-box"><h3>Desvio '+(i+1)+' — '+esc(d.severity)+'</h3><div class="field">'+esc(d.description)+'</div><div class="field"><b>Ação corretiva:</b> '+esc(d.action)+'</div><div class="field"><b>Prazo:</b> '+esc(d.deadline)+'</div><div class="field"><b>Responsável:</b> '+esc(d.owner)+'</div>'+(d.photo?'<div class="evidence"><img src="'+d.photo+'" alt="Evidência fotográfica do desvio '+(i+1)+'"></div>':'')+'</div>').join('');
-  return '<article class="report"><h1>Registro de Inspeção SSMA</h1><div class="meta"><div><b>Número:</b> '+esc(x.number)+'<br><b>Data:</b> '+esc(x.date)+'</div><div><b>Responsável:</b> '+esc(x.responsible)+'<br><b>Local:</b> '+esc(x.location)+'<br><b>Matrícula:</b> '+esc(x.registration||'')+'</div></div><h2>Participantes</h2><div class="participants">'+participants+'</div><h2>Desvios e ações</h2><div class="deviations-list">'+(deviations||'<p>Não foram registrados desvios.</p>')+'</div><div class="inspector-signature"><h2>Assinatura do inspetor</h2>'+(x.inspectorSignature?'<img class="sig" src="'+x.inspectorSignature+'" alt="Assinatura do inspetor">':'<i>Sem assinatura</i>')+'</div></article>';
+  return '<article class="report"><h1>Registro de Inspeção SSMA</h1><div class="tracking"><b>Identificador de rastreio:</b> F-SSMA-0073R00</div><div class="meta"><div><b>Número:</b> '+esc(x.number)+'<br><b>Data:</b> '+esc(x.date)+'</div><div><b>Responsável:</b> '+esc(x.responsible)+'<br><b>Local:</b> '+esc(x.location)+'<br><b>Matrícula:</b> '+esc(x.registration||'')+'</div></div><h2>Participantes</h2><div class="participants">'+participants+'</div><h2>Desvios e ações</h2><div class="deviations-list">'+(deviations||'<p>Não foram registrados desvios.</p>')+'</div><div class="inspector-signature"><h2>Assinatura do inspetor</h2>'+(x.inspectorSignature?'<img class="sig" src="'+x.inspectorSignature+'" alt="Assinatura do inspetor">':'<i>Sem assinatura</i>')+'</div></article>';
  }).join('');
  w.document.open();w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+items.map(x=>'Inspecao_'+safeName(x.number)+'_'+safeName(x.date)+'_'+safeName(x.location)).join('_')+'</title><style>'+css+'</style></head><body>'+html+'</body></html>');w.document.close();
  const triggerPrint=()=>{try{w.focus();w.print()}catch(e){console.error('Falha ao abrir impressão do relatório:',e)}};
